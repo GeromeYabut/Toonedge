@@ -274,9 +274,16 @@ final class ToonEdgeBrowserReaderUITests: XCTestCase {
     }
 }
 
+/// Opens real third-party sites, so results depend on the network and on each site's markup.
+/// Skipped unless the run opts in with `TOONEDGE_LIVE_SITE_TESTS=1` (from xcodebuild,
+/// `TEST_RUNNER_TOONEDGE_LIVE_SITE_TESTS=1`) or supplies a readiness controller run ID.
 @MainActor
 final class ToonEdgeLiveSiteReaderUITests: XCTestCase {
     private var liveApp: XCUIApplication?
+
+    static func isOptedIn(_ environment: [String: String]) -> Bool {
+        environment["TOONEDGE_LIVE_SITE_TESTS"] == "1" || environment["TOONEDGE_READINESS_RUN_ID"] != nil
+    }
 
     private enum Failure: String, Error {
         case homeAbsent, searchAbsent, readerNotObserved
@@ -286,6 +293,10 @@ final class ToonEdgeLiveSiteReaderUITests: XCTestCase {
     }
 
     override func setUpWithError() throws {
+        try XCTSkipUnless(
+            Self.isOptedIn(ProcessInfo.processInfo.environment),
+            "Live-site tests run only with TOONEDGE_LIVE_SITE_TESTS=1"
+        )
         continueAfterFailure = false
         executionTimeAllowance = 120
     }
