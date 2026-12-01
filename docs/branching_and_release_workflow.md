@@ -32,6 +32,19 @@ git diff --check
 
 Run the complete two-device UI suite locally for release candidates and high-risk Reader, Browser, persistence, cache, or accessibility changes. Use only the dedicated iPhone 16e and iPhone 16 Pro Max simulators documented in the project instructions.
 
+`ToonEdgeLiveSiteReaderUITests` opens real third-party sites, so it skips itself unless the run opts in. Opt in only when checking live-site compatibility, and record the date and outcome, because the sites change outside this repository:
+
+```sh
+TEST_RUNNER_TOONEDGE_LIVE_SITE_TESTS=1 xcodebuild test \
+  -project app/ToonEdge.xcodeproj \
+  -scheme ToonEdge \
+  -destination 'platform=iOS Simulator,name=iPhone 16e' \
+  -only-testing:ToonEdgeUITests/ToonEdgeLiveSiteReaderUITests \
+  CODE_SIGNING_ALLOWED=NO
+```
+
+A readiness-diagnostic run that supplies `TOONEDGE_READINESS_RUN_ID` also opts in.
+
 ## External Build Paths
 
 When `/Volumes/Seagate 2TB` is mounted with volume UUID `7C6E7CE1-D8D5-3041-AA58-DC000A724A29` and a directory-creation probe succeeds, keep disposable build output under `/Volumes/Seagate 2TB/ToonEdgeBuilds`. Use a filesystem-safe branch key and never share one mutable output directory between concurrent agents.
