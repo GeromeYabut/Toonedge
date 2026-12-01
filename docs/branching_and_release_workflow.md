@@ -16,30 +16,24 @@ Use `feature/`, `fix/`, `chore/`, or `docs/`. Keep one reviewable outcome per br
 
 ## Verify Work
 
-Run focused regressions first, then:
-
-```sh
-swift test --package-path app --jobs 1
-xcodebuild \
-  -project app/ToonEdge.xcodeproj \
-  -scheme ToonEdge \
-  -configuration Debug \
-  -destination 'generic/platform=iOS Simulator' \
-  -derivedDataPath "/Volumes/Seagate 2TB/ToonEdgeBuilds/Active/DerivedData/fix-def-036-vortex-parity" \
-  build CODE_SIGNING_ALLOWED=NO
-git diff --check
-```
+Run focused regressions first, then run the package suite and the generic simulator build using the commands under [External Build Paths](#external-build-paths). Finish with `git diff --check`.
 
 Run the complete two-device UI suite locally for release candidates and high-risk Reader, Browser, persistence, cache, or accessibility changes. Use only the dedicated iPhone 16e and iPhone 16 Pro Max simulators documented in the project instructions.
 
 `ToonEdgeLiveSiteReaderUITests` opens real third-party sites, so it skips itself unless the run opts in. Opt in only when checking live-site compatibility, and record the date and outcome, because the sites change outside this repository:
 
 ```sh
+df -h /System/Volumes/Data
+branch_key=$(git branch --show-current | tr '/' '-')
+ui_run=$(mktemp -d "/private/tmp/toonedge-${branch_key}-ui.XXXXXX") || exit 1
 TEST_RUNNER_TOONEDGE_LIVE_SITE_TESTS=1 xcodebuild test \
   -project app/ToonEdge.xcodeproj \
   -scheme ToonEdge \
-  -destination 'platform=iOS Simulator,name=iPhone 16e' \
-  -only-testing:ToonEdgeUITests/ToonEdgeLiveSiteReaderUITests \
+  -destination 'platform=iOS Simulator,arch=arm64,id=4582CDE9-27DB-4669-86AC-0631C1D7F2ED' \
+  -derivedDataPath "$ui_run/DerivedData" \
+  -resultBundlePath "$ui_run/live-site.xcresult" \
+  -parallel-testing-enabled NO \
+  -only-testing:ToonEdgeUITests/ToonEdgeLiveSiteReaderUITests/test01ManhwaTop \
   CODE_SIGNING_ALLOWED=NO
 ```
 
@@ -47,7 +41,9 @@ A readiness-diagnostic run that supplies `TOONEDGE_READINESS_RUN_ID` also opts i
 
 ## External Build Paths
 
-When `/Volumes/Seagate 2TB` is mounted with volume UUID `7C6E7CE1-D8D5-3041-AA58-DC000A724A29` and a directory-creation probe succeeds, keep disposable build output under `/Volumes/Seagate 2TB/ToonEdgeBuilds`. Use a filesystem-safe branch key and never share one mutable output directory between concurrent agents.
+**Simulator UI tests.** Keep the runner’s DerivedData on the internal disk. A runner built on the Seagate volume failed to install with “Missing bundle ID” (`IXErrorDomain` code 13). For a split run, pass the same internal `-derivedDataPath` to `build-for-testing` and `test-without-building`. Check internal free space before each UI run and use a fresh `-resultBundlePath` for each invocation, as in the iPhone 16e example above.
+
+**SwiftPM and build-only verification.** Use the Seagate paths below for package scratch data and generic simulator builds after verifying the mounted volume UUID (`7C6E7CE1-D8D5-3041-AA58-DC000A724A29`), checking available space, and confirming that a directory-creation probe succeeds. Replace the example branch key with your own filesystem-safe key. Give concurrent runs separate output directories.
 
 ```sh
 swift test \
